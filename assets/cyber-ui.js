@@ -10,10 +10,11 @@ function initCyberHistory() {
   if (!virusTray || !virusPanel || !clock || !calendarPanel || !records.length) return;
 
   const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-  const history = records.filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.date) && /^https:\/\//.test(x.url)).sort((a,b) => a.date.localeCompare(b.date));
-  const profiles = history.filter(x => /worm|virus|ransomware|botnet|malware|wiper/i.test(x.kind));
+  const history = records.filter(x => /^\d{4}(?:-\d{2}-\d{2})?$/.test(x.date) && /^https:\/\//.test(x.url)).sort((a,b) => a.date.localeCompare(b.date));
+  const profiles = history.filter(x => /worm|virus|ransomware|botnet|malware|wiper|trojan|rootkit|bootkit|spyware|infostealer|backdoor|adware|keylogger/i.test(x.kind));
   const onDate = new Map();
   history.forEach(item => {
+    if (item.date.length !== 10) return;
     const key = item.date.slice(5);
     if (!onDate.has(key)) onDate.set(key, []);
     onDate.get(key).push(item);
@@ -25,6 +26,7 @@ function initCyberHistory() {
   const fullDate = date => new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'long',year:'numeric'}).format(date);
   const formatDayMonth = date => new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'long'}).format(date);
   const formatItemDate = item => {
+    if (item.date.length === 4) return item.date;
     const [y,m,d] = item.date.split('-').map(Number);
     return fullDate(localDate(y,m-1,d));
   };
@@ -57,7 +59,8 @@ function initCyberHistory() {
     if (symbol) symbol.textContent = icon;
     virusTray.title = `Threat of the Day: ${featured.name} (${year})`; 
     virusTray.setAttribute('aria-label',`Threat of the Day: ${featured.name} (${year})`); 
-    museumReset.disabled = museumOffset === 0;
+    if (museumReset) museumReset.disabled = museumOffset === 0;
+    if (museumNav) museumNav.disabled = featured.date.length !== 10;
   }
   function syncDaily() {
     const now = todayLocal();
@@ -65,6 +68,7 @@ function initCyberHistory() {
     if (key === localDay) return;
     localDay = key;
     // Daily index always advances by one, including across month/year boundaries.
+    if (!profiles.length) return;
     museumBase = dayNumber(now) % profiles.length;
     museumOffset = 0;
     renderProfile();
@@ -159,7 +163,7 @@ function initCyberHistory() {
   today?.addEventListener('click', () => selectDate(todayLocal()));
   clock.addEventListener('click', renderCalendar);
   museumNav?.addEventListener('click', () => {
-    if (!featured) return;
+    if (!featured || featured.date.length !== 10) return;
     const [year,month,day] = featured.date.split('-').map(Number);
     // Show the matching month/day this year, then cite the historical year in the event card.
     selectDate(localDate(todayLocal().getFullYear(),month-1,day));
